@@ -141,3 +141,13 @@ test('the games list names Pong and where to play it', async () => {
   assert.equal(games.find((g) => g.id === 'cfo').within, 'career');
   assert.deepEqual(games.find((g) => g.id === 'career').modes, [{ id: 'cfo', name: 'Classic', page: '/cfo', roblox: true }]);
 });
+
+test('SITE_OFFLINE takes down every page and API, Roblox included', async () => {
+  const e = { ...env(), SITE_OFFLINE: 'on' };
+  for (const path of ['/', '/cfo', '/career.html', '/api/games', '/api/new-room', '/api/rooms/ABCD/ws', '/api/roblox/games']) {
+    const res = await worker.fetch(new Request(`http://x${path}`, { method: path.startsWith('/api/roblox') ? 'POST' : 'GET' }), e);
+    assert.equal(res.status, 503, path);
+  }
+  assert.match(await (await worker.fetch(new Request('http://x/'), e)).text(), /Offline for now/);
+  assert.equal(await (await worker.fetch(new Request('http://x/'), env())).text(), 'asset');
+});

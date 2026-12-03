@@ -5,7 +5,9 @@
   "compatibility_date": "2025-09-01",
   "assets": {
     "directory": "./public",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Lets SITE_OFFLINE (src/router.js) cover the static pages too.
+    "run_worker_first": true
   },
   "durable_objects": {
     "bindings": [
@@ -43,6 +45,7 @@
   },
   // Accounts that can use admin-only features in any game (comma-separated). See src/admin.js.
   // CLASSIC_LOCK "on" keeps the CFO board game for accounts that have won CFO Career (src/router.js).
-  "vars": { "ADMIN_USERS": "Miles_Pitts", "CLASSIC_LOCK": "off" },
+  // SITE_OFFLINE "on" takes the website and the Roblox hub's API down (offline page / 503); "off" brings it back.
+  "vars": { "SITE_OFFLINE": "on", "ADMIN_USERS": "Miles_Pitts", "CLASSIC_LOCK": "off" },
   "observability": { "enabled": true }
 }
