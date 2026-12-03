@@ -13,11 +13,15 @@ const ROOM_CODE = /^[A-Za-z0-9]{4,12}$/;
 const TOKEN = /^[\w-]{8,64}$/;
 const MAX_BODY_BYTES = 1024;
 
-// Static files in public/ are served by Workers Assets before this runs;
-// the Worker only sees requests that match no file, which is everything under /api/.
+// Every request reaches this Worker first (assets.run_worker_first in wrangler.jsonc), so the
+// site can be switched off; otherwise static files in public/ come from env.ASSETS at the end.
 export async function handleRequest(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
+
+  // Miles: website and Roblox backend shut down for now. SITE_OFFLINE "on" in wrangler.jsonc serves
+  // the offline page (or a 503 for the API, Roblox's included) for every request.
+  if (env.SITE_OFFLINE === 'on') return offline(path);
 
   if (path.startsWith('/api/') && !sameOrigin(request, url)) {
     return new Response('Cross-origin request refused', { status: 403 });
@@ -269,6 +273,19 @@ export async function handleRequest(request, env) {
   if (env.ASSETS) return env.ASSETS.fetch(request);
   return new Response('Not found', { status: 404 });
 }
+
+function offline(path) {
+  const headers = { 'Cache-Control': 'no-store', 'Retry-After': '86400' };
+  if (path.startsWith('/api/')) return Response.json({ error: 'The website is offline for now.' }, { status: 503, headers });
+  return new Response(OFFLINE_PAGE, { status: 503, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
+}
+
+const OFFLINE_PAGE = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline for now</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#111;color:#eee;text-align:center;padding:16px}
+p{color:#aaa}</style></head>
+<body><main><h1>Offline for now</h1><p>The games are taking a break. Check back later.</p></main></body></html>`;
 
 function officeStub(env) {
   return env.OFFICE.get(env.OFFICE.idFromName('career'));
